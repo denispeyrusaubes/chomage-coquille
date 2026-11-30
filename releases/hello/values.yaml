@@ -1,0 +1,46 @@
+# L'API lit son mot de passe de base de données dans le SecretStore "vault" fourni par la plateforme :
+# le chart ne crée ni SecretStore ni ServiceAccount, seuls les ExternalSecret le référencent.
+fullnameOverride: chomage-hello
+replicaCount: 1
+
+resources:
+  requests: {cpu: 20m, memory: 32Mi}
+  limits: {cpu: 100m, memory: 64Mi}
+
+podLabels:
+  poc/role: api
+
+extraEnv:
+  APP_ROLE: api
+
+secretStore:
+  enabled: false
+  name: vault
+
+externalSecrets:
+  enabled: true
+  refreshInterval: 1h
+  items:
+    - target:
+        name: chomage-hello-db
+        template:
+          type: Opaque
+          data:
+            DB_PASSWORD: "{{ .password }}"
+      data:
+        - secretKey: password
+          remoteRef:
+            key: app/chomage/db
+            property: DB_PASSWORD
+
+existingSecrets:
+  - name: chomage-hello-db
+    keys:
+      DB_PASSWORD: DB_PASSWORD
+
+volumes:
+  - name: tmp
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
